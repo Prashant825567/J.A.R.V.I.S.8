@@ -211,17 +211,17 @@ async def stop_timer(request: TimerStopRequest):
 @api_router.post("/timer/status", response_model=TimerStatusResponse)
 async def get_timer_status(request: TimerStatusRequest):
     try:
-        license_doc = await db.licenses.find_one(
-            {"key": request.license_key},
-            {"_id": 0}
-        )
+        license_ref = firestore_db.collection('licenses').document(request.license_key)
+        license_doc = license_ref.get()
         
-        if not license_doc:
+        if not license_doc.exists:
             raise HTTPException(status_code=403, detail="Invalid license")
         
+        license_data = license_doc.to_dict()
+        
         return TimerStatusResponse(
-            remaining_time=license_doc.get("remaining_time", 0),
-            is_active=license_doc.get("is_active", False),
+            remaining_time=license_data.get("remaining_time", 0),
+            is_active=license_data.get("is_active", False),
             server_time=datetime.now(timezone.utc).isoformat()
         )
     
