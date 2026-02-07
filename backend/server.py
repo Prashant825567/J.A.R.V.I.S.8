@@ -147,30 +147,24 @@ async def verify_license(request: LicenseVerifyRequest):
 @api_router.post("/timer/start", response_model=TimerStartResponse)
 async def start_timer(request: TimerStartRequest):
     try:
-        license_doc = await db.licenses.find_one(
-            {"key": request.license_key},
-            {"_id": 0}
-        )
+        license_ref = firestore_db.collection('licenses').document(request.license_key)
+        license_doc = license_ref.get()
         
-        if not license_doc or not license_doc.get("active"):
+        if not license_doc.exists or not license_doc.to_dict().get("active"):
             raise HTTPException(status_code=403, detail="Invalid license")
         
-        remaining_time = license_doc.get("remaining_time", 0)
+        license_data = license_doc.to_dict()
+        remaining_time = license_data.get("remaining_time", 0)
         
         if remaining_time <= 0:
             raise HTTPException(status_code=403, detail="No time remaining")
         
         server_time = datetime.now(timezone.utc).isoformat()
         
-        await db.licenses.update_one(
-            {"key": request.license_key},
-            {
-                "$set": {
-                    "session_start_time": server_time,
-                    "is_active": True
-                }
-            }
-        )
+        license_ref.update({
+            "session_start_time": server_time,
+            "is_active": True
+        })
         
         return TimerStartResponse(
             success=True,
