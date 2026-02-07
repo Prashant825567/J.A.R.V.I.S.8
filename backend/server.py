@@ -352,17 +352,15 @@ async def transcribe_audio(audio_file: UploadFile = File(...)):
 @api_router.post("/voice/synthesize", response_model=SynthesizeResponse)
 async def synthesize_speech(request: SynthesizeRequest):
     try:
-        license_doc = await db.licenses.find_one(
-            {"key": request.license_key},
-            {"_id": 0}
-        )
+        license_ref = firestore_db.collection('licenses').document(request.license_key)
+        license_doc = license_ref.get()
         
-        if not license_doc or license_doc.get("remaining_time", 0) <= 0:
+        if not license_doc.exists or license_doc.to_dict().get("remaining_time", 0) <= 0:
             raise HTTPException(status_code=403, detail="License expired or invalid")
         
         audio_generator = elevenlabs_client.text_to_speech.convert(
             text=request.text,
-            voice_id="21m00Tcm4TlvDq8ikWAM",
+            voice_id="VR6AewLTigWG4xSOukaG",
             model_id="eleven_multilingual_v2"
         )
         
