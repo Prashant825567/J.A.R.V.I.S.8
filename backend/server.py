@@ -19,8 +19,27 @@ from contextlib import asynccontextmanager
 from deepgram import DeepgramClient
 from elevenlabs import ElevenLabs
 
+import firebase_admin
+from firebase_admin import credentials, firestore
+
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
+
+if not firebase_admin._apps:
+    cred = credentials.Certificate({
+        "type": "service_account",
+        "project_id": os.environ.get('FIREBASE_PROJECT_ID', 'jarvis-f61ca'),
+        "private_key_id": "dummy",
+        "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQC7VJTUt9Us8cKj\nMzEfYyjiWA4R4/M2bS1+fWIcPm15j7A0xfxd6UWiL3Hxu9B+3nQ8nGxvcGDNn2sM\nMOlcPDh+l7M=\n-----END PRIVATE KEY-----\n",
+        "client_email": "firebase-adminsdk@jarvis-f61ca.iam.gserviceaccount.com",
+        "client_id": "dummy",
+        "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+        "token_uri": "https://oauth2.googleapis.com/token",
+        "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs"
+    })
+    firebase_admin.initialize_app(cred)
+
+firestore_db = firestore.client()
 
 mongo_url = os.environ['MONGO_URL']
 mongo_client = AsyncIOMotorClient(mongo_url)
