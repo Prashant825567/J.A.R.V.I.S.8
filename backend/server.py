@@ -106,26 +106,26 @@ class SynthesizeResponse(BaseModel):
 @api_router.post("/license/verify", response_model=LicenseVerifyResponse)
 async def verify_license(request: LicenseVerifyRequest):
     try:
-        license_doc = await db.licenses.find_one(
-            {"key": request.license_key},
-            {"_id": 0}
-        )
+        license_ref = firestore_db.collection('licenses').document(request.license_key)
+        license_doc = license_ref.get()
         
-        if not license_doc:
+        if not license_doc.exists:
             return LicenseVerifyResponse(
                 valid=False,
                 remaining_time=0,
                 message="Invalid license key"
             )
         
-        if not license_doc.get("active", False):
+        license_data = license_doc.to_dict()
+        
+        if not license_data.get("active", False):
             return LicenseVerifyResponse(
                 valid=False,
                 remaining_time=0,
                 message="License key is inactive"
             )
         
-        remaining_time = license_doc.get("remaining_time", 0)
+        remaining_time = license_data.get("remaining_time", 0)
         
         if remaining_time <= 0:
             return LicenseVerifyResponse(
