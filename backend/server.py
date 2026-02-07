@@ -243,12 +243,10 @@ async def chat_stream(websocket: WebSocket):
             license_key = request_data.get("license_key")
             messages = request_data.get("messages", [])
             
-            license_doc = await db.licenses.find_one(
-                {"key": license_key},
-                {"_id": 0}
-            )
+            license_ref = firestore_db.collection('licenses').document(license_key)
+            license_doc = license_ref.get()
             
-            if not license_doc or license_doc.get("remaining_time", 0) <= 0:
+            if not license_doc.exists or license_doc.to_dict().get("remaining_time", 0) <= 0:
                 await websocket.send_json({
                     "type": "error",
                     "message": "License expired or invalid"
